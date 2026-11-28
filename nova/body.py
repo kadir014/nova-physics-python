@@ -74,10 +74,13 @@ class RigidBody:
                 return shape
         return None
 
-    def add_shape(self, shape: "Shape") -> None:
-        shape._refd = True
-        if (lib.nvRigidBody_add_shape(self._rigidbody, shape._shape)):
+    def add_shape(self, shape: "Shape", rebuild: bool = False) -> None:
+        add_shape_fn = lib.nvRigidBody_add_shape_rebuild if rebuild else lib.nvRigidBody_add_shape
+
+        if (add_shape_fn(self._rigidbody, shape._shape)):
             raise NovaError(get_error_buffer())
+
+        shape._refd = True
         self._shape_ref.append(shape)
 
     def remove_shape(self, shape: "Shape") -> None:
@@ -206,12 +209,16 @@ class RigidBody:
         lib.nvRigidBody_set_gravity_scale(self._rigidbody, gravity_scale)
 
     @property
-    def kinetic_energy(self) -> float:
-        return lib.nvRigidBody_get_kinetic_energy(self._rigidbody)
+    def linear_kinetic_energy(self) -> float:
+        return lib.nvRigidBody_get_linear_kinetic_energy(self._rigidbody)
 
     @property
-    def rotational_energy(self) -> float:
-        return lib.nvRigidBody_get_rotational_energy(self._rigidbody)
+    def rotational_kinetic_energy(self) -> float:
+        return lib.nvRigidBody_get_rotational_kinetic_energy(self._rigidbody)
+
+    @property
+    def total_kinetic_energy(self) -> float:
+        return lib.nvRigidBody_get_total_kinetic_energy(self._rigidbody)
 
     @property
     def collision_filter(self) -> CollisionFilter:

@@ -70,7 +70,10 @@ def enforce(
                     locals=caller_locals
                 )
 
-            resolved_types.append(t)
+            # isinstance rejects parameterized generics such as
+            # `tuple[float, float]` and `Iterable[float]`.
+            # For runtime validation, origins are the right classes.
+            resolved_types.append(get_origin(t) or t)
 
         expected_type = tuple(resolved_types)
 
