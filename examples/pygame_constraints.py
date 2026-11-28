@@ -159,6 +159,20 @@ class ConstraintsExample(PygameExample):
             elif isinstance(cons, nova.HingeConstraint):
                 self.draw_hinge_constraint(cons)
 
+        # Draw labels for constraint boxes
+        self.display.blit(
+            self.font.render("Distance Constraint (hard)", True, (0, 0, 0)),
+            self.world_to_screen(nova.Vector2(-19.5, 10.5)).to_tuple()
+        )
+        self.display.blit(
+            self.font.render("Distance Constraint (soft)", True, (0, 0, 0)),
+            self.world_to_screen(nova.Vector2(-6.5, 10.5)).to_tuple()
+        )
+        self.display.blit(
+            self.font.render("Hinge Constraint", True, (0, 0, 0)),
+            self.world_to_screen(nova.Vector2(7.5, 10.5)).to_tuple()
+        )
+
     def draw_distance_constraint(self, cons: nova.DistanceConstraint) -> None:
         color_a = (255, 65, 18)
         color_b = (112, 51, 255)
