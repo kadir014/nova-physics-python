@@ -256,6 +256,7 @@ class Space:
         self._profiler.bvh_build = self._space.profiler.bvh_build
         self._profiler.bvh_traverse = self._space.profiler.bvh_traverse
         self._profiler.narrowphase = self._space.profiler.narrowphase
+        self._profiler.contact_sort = self._space.profiler.contact_sort
         self._profiler.integrate_accelerations = self._space.profiler.integrate_accelerations
         self._profiler.presolve = self._space.profiler.presolve
         self._profiler.warmstart = self._space.profiler.warmstart

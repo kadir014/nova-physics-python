@@ -87,6 +87,8 @@ class Profiler:
         Time spent traversing the BVH-tree.
     narrowphase
         Time spent for narrowphase.
+    contact_sort
+        Time spent sorting contact pairs.
     integrate_accelerations
         Time spend integrating accelerations.
     presolve
@@ -109,6 +111,7 @@ class Profiler:
     bvh_build: float = 0.0
     bvh_traverse: float = 0.0
     narrowphase: float = 0.0
+    contact_sort: float = 0.0
     integrate_accelerations: float = 0.0
     presolve: float = 0.0
     warmstart: float = 0.0
