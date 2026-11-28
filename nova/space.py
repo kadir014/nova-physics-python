@@ -72,6 +72,14 @@ class SpaceSettings:
         self.__settings.substeps = value
 
     @property
+    def determinism(self) -> bool:
+        return bool(self.__settings.determinism)
+
+    @determinism.setter
+    def determinism(self, value: bool) -> None:
+        self.__settings.determinism = value
+
+    @property
     def linear_damping(self) -> float:
         return self.__settings.linear_damping
     
@@ -89,7 +97,7 @@ class SpaceSettings:
 
     @property
     def warmstarting(self) -> bool:
-        return self.__settings.warmstarting
+        return bool(self.__settings.warmstarting)
     
     @warmstarting.setter
     def warmstarting(self, value: bool) -> None:
@@ -153,6 +161,11 @@ class Space:
         return None
 
     def clear(self, shrink: bool = True) -> None:
+        # Clear objects BEFORE removing _refd parameters
+        # so GC can collect them later.
+        # If GC collects and frees them before clear, it segfaults!
+        lib.nvSpace_clear(self._space, False, shrink)
+
         for body in self._body_ref:
             body._refd = False
 
@@ -163,15 +176,16 @@ class Space:
         self._body_ref.clear()
         self._cons_ref.clear()
 
-        lib.nvSpace_clear(self._space, False, shrink)
+    def add_rigidbody(self, body: "RigidBody", rebuild: bool = False) -> None:
+        add_body_fn = lib.nvSpace_add_rigidbody_rebuild if rebuild else lib.nvSpace_add_rigidbody
 
-    def add_rigidbody(self, body: "RigidBody") -> None:
-        body._refd = True
-        ret = lib.nvSpace_add_rigidbody(self._space, body._rigidbody)
+        ret = add_body_fn(self._space, body._rigidbody)
         if ret == 2:
-            raise DuplicateError("Can't add same body to same space more than once.")
+            raise DuplicateError("This rigid body is already attached to a space.")
         elif ret != 0:
             raise NovaError(get_error_buffer())
+
+        body._refd = True
         self._body_ref.append(body)
 
     def remove_rigidbody(self, body: "RigidBody") -> None:
@@ -429,9 +443,18 @@ class Space:
 
         return decorator
 
+    @property
     def total_memory_used(self) -> int:
-        """ Get the total amount of memory used by this space instance in bytes. """
+        """ The total amount of memory used by this space instance in bytes. """
         return lib.nvSpace_total_memory_used(self._space)
+
+    @property
+    def state_hash(self) -> int:
+        big_int = lib.nvSpace_get_state_hash(self._space)
+
+        python_int = (big_int.high << 64) | big_int.low
+
+        return python_int
     
     @property
     def profiler(self) -> Profiler:
