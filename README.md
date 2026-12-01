@@ -1,7 +1,7 @@
 # Python binding for [Nova Physics Engine](https://github.com/kadir014/nova-physics)
 <p>
     <img src="https://img.shields.io/badge/license-MIT-blue.svg">
-    <img src="https://img.shields.io/badge/version-0.5.0-yellow">
+    <img src="https://img.shields.io/badge/version-0.6.0-yellow">
 </p>
 
 Python bindings using CFFI for the Nova Physics Engine.
@@ -11,7 +11,7 @@ This binding tries to be as Pythonic as possible while trying to keep the origin
 
 
 # Requirements
-- [Python](https://www.python.org/downloads/) (3.10+)
+- [Python](https://www.python.org/downloads/) (3.12+)
 - [Setuptools](https://pypi.org/project/setuptools/)
 - [Build](https://pypi.org/project/build/)
 
@@ -22,6 +22,8 @@ You can simply install from PyPI.
 ```shell
 $ pip install novaphysics
 ```
+
+---
 
 Or if you want to manually install, clone the repo and `cd` into it.
 ```shell

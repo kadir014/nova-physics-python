@@ -1,7 +1,7 @@
 [project]
 name = "novaphysics"
 description = "Nova Physics Engine Python Binding"
-version = "0.5.0"
+version = "0.6.0"
 readme = "README.md"
 authors = [
     {name="Kadir Aksoy"},
@@ -18,7 +18,7 @@ classifiers = [
 dependencies = [
     "cffi >= 1.17.0",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 
 license = "MIT"
 license-files = ["LICENSE"]
