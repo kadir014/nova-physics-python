@@ -14,7 +14,7 @@ if platform.system() == "Darwin":
     ssl._create_default_https_context = ssl._create_unverified_context
 
 
-BASE_PATH = Path(os.getcwd())
+BASE_PATH = Path(__file__).resolve().parent
 BUILD_PATH = BASE_PATH / "build"
 NOVA_PATH = BUILD_PATH / "nova-physics"
 

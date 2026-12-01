@@ -172,7 +172,10 @@ ffibuilder.cdef(cdef_source)
 ffibuilder.set_source(
     "_nova",
     ffi_sources,
-    sources=[str(path) for path in sorted((NOVA_PATH / "src").rglob("*.c"))],
+    sources=[
+        str(path.relative_to(BASE_PATH))
+        for path in sorted((NOVA_PATH / "src").rglob("*.c"))
+    ],
     include_dirs=[str(INCLUDE_PATH)],
     extra_compile_args=list(MSVC_COMPILER_ARGS if platform.system() == "Windows" else GCC_COMPILER_ARGS),
     libraries=[] if platform.system() == "Windows" else ["m"],
