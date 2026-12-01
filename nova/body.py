@@ -68,6 +68,15 @@ class RigidBody:
         # heap corruption -> for shape in self._shape_ref: shape._refd = False
         self._shape_ref.clear()
 
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+    def __eq__(self, other: "RigidBody") -> bool:
+        if not isinstance(other, RigidBody):
+            return False
+
+        return self.id == other.id
+
     def _get_shape_by_pointer(self, cshape) -> "Shape | None":
         for shape in self._shape_ref:
             if shape._shape == cshape:
@@ -84,9 +93,10 @@ class RigidBody:
         self._shape_ref.append(shape)
 
     def remove_shape(self, shape: "Shape") -> None:
-        shape._refd = False
         if (lib.nvRigidBody_remove_shape(self._rigidbody, shape._shape)):
             raise NovaError(get_error_buffer())
+
+        shape._refd = False
         self._shape_ref.remove(shape)
 
     def iter_shapes(self) -> Iterator["Shape"]:
@@ -111,12 +121,21 @@ class RigidBody:
         lib.nvRigidBody_reset_velocities(self._rigidbody)
 
     @property
+    def id(self) -> int:
+        if hasattr(self, "_refd") and self._refd:
+            return lib.nvRigidBody_get_id(self._rigidbody)
+
+        return id(self)
+
+    @property
     def type(self) -> RigidBodyType:
         type = lib.nvRigidBody_get_type(self._rigidbody)
         if type == 0:
             return RigidBodyType.STATIC
-        else:
+        elif type == 1:
             return RigidBodyType.DYNAMIC
+        else:
+            raise ValueError(f"Body has type '{type}' which is invalid.")
     
     @type.setter
     def type(self, type: RigidBodyType) -> None:
@@ -209,6 +228,21 @@ class RigidBody:
         lib.nvRigidBody_set_gravity_scale(self._rigidbody, gravity_scale)
 
     @property
+    def material(self) -> Material:
+        """
+        Returns a copy of the material.
+        
+        Mutating the returned object does not change this body's material.
+        Assign the updated material back to apply changes.
+        """
+        mat = lib.nvRigidBody_get_material(self._rigidbody)
+        return Material(mat.density, mat.restitution, mat.friction)
+
+    @material.setter
+    def material(self, material: Material) -> NovaError:
+        lib.nvRigidBody_set_material(self._rigidbody, material.to_tuple())
+
+    @property
     def linear_kinetic_energy(self) -> float:
         return lib.nvRigidBody_get_linear_kinetic_energy(self._rigidbody)
 
@@ -225,7 +259,7 @@ class RigidBody:
         """
         Returns a copy of the collision filter.
         
-        Mutating the returned object does not change this body’s filter.
+        Mutating the returned object does not change this body's filter.
         Assign the updated filter back to apply changes.
         """
         f = lib.nvRigidBody_get_collision_filter(self._rigidbody)
