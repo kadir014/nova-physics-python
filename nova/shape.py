@@ -32,6 +32,22 @@ class Shape:
         if self._refd: return
         lib.nvShape_free(self._shape)
 
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+    def __eq__(self, other: "Shape") -> bool:
+        if not isinstance(other, Shape):
+            return False
+
+        return self.id == other.id
+
+    @property
+    def id(self) -> int:
+        if hasattr(self, "_refd") and self._refd:
+            return self._shape.id
+
+        return id(self)
+
     @property
     def type(self) -> ShapeType:
         return ShapeType(self._shape.type)
@@ -127,6 +143,15 @@ class Polygon(Shape):
 
         lib.nvPolygon_transform(self._shape, new_xform)
 
+        # TODO: Separate parameter for cache invalidation (this needs to be in C API too)
+        # The usual transform calls (from inside the engine) always transform the same stuff
+        # so no need to invalidate cache.
+        # However, people might transform for interpolation or whatever. So they need a
+        # cache invalidation parameter.
+        self._shape.xform_cache = False
+        self._shape.aabb_cache = False
+        body._rigidbody.cache_aabb = False
+
 
 class Circle(Shape):
     def __init__(self, cshape) -> None:
@@ -191,6 +216,11 @@ class Circle(Shape):
 
         self._shape.circle.xcenter.x = center.x
         self._shape.circle.xcenter.y = center.y
+
+        # Same TODO as in Polygon.transform
+        self._shape.xform_cache = False
+        self._shape.aabb_cache = False
+        body._rigidbody.cache_aabb = False
 
 
 class ShapeFactory:

@@ -15,19 +15,25 @@ from nova.common import lib, ffi, get_error_buffer
 from nova.typing import (
     Coordinate,
     ContactEventCallback,
+    SolverEventCallback,
     PolygonVisitorCallback,
     CircleVisitorCallback,
     ConstraintT
 )
 from nova.error import NovaError, DuplicateError
 from nova.models import (
+    AABB,
     Profiler,
     RayCastResult,
     VisitorAuxiliary,
     ShapeType,
     ContactEventType,
     ContactEvent,
-    CollisionFilter
+    CollisionFilter,
+    SolverEventType,
+    PersistentContactPair,
+    Contact,
+    ContactSolverInfo
 )
 from nova.vector import Vector2
 
@@ -103,6 +109,7 @@ class SpaceSettings:
     def warmstarting(self, value: bool) -> None:
         self.__settings.warmstarting = value
 
+
 class Space:
     def __init__(self) -> None:
         self._space = lib.nvSpace_new()
@@ -119,20 +126,38 @@ class Space:
         self._poly_visitor: PolygonVisitorCallback | None = None
         self._circle_visitor: CircleVisitorCallback | None = None
 
-        listener_ret = lib.nvSpace_set_contact_listener(
+        # Preallocate event listeners
+
+        contact_listener_ret = lib.nvSpace_set_contact_listener(
             self._space,
             (ffi.NULL, ffi.NULL, ffi.NULL),
             ffi.NULL
         )
-        if listener_ret != 0:
+        if contact_listener_ret != 0:
             raise NovaError(get_error_buffer())
 
-        # These need to stay alive with Space
+        solver_listener_ret = lib.nvSpace_set_solver_listener(
+            self._space,
+            (ffi.NULL, ffi.NULL),
+            ffi.NULL
+        )
+        if solver_listener_ret != 0:
+            raise NovaError(get_error_buffer())
+
+        # Listener arguments & callbacks NEED to stay alive with space
+
         self._on_added_callback = None
         self._on_persisted_callback = None
         self._on_removed_callback = None
-        self._listener_arg_handle = None
-        self._listener_arg = None
+
+        self._contact_listener_arg_handle = None
+        self._contact_listener_arg = None
+
+        self._presolve_callback = None
+        self._postsolve_callback = None
+
+        self._solver_listener_arg_handle = None
+        self._solver_listener_arg = None
 
         self._callback_exception = {}
 
@@ -377,25 +402,62 @@ class Space:
 
         return results
 
+    def query_aabb(self,
+            aabb: AABB,
+            filter: CollisionFilter = CollisionFilter(),
+            cheap: bool = False
+            ) -> list["RigidBody"]:
+        results_ref = lib.nvSpace_query_aabb(
+            self._space, aabb.to_tuple(), filter.as_c_type(), cheap
+        )
+
+        if not lib.nvRefArray_valid(results_ref):
+            raise NovaError(get_error_buffer())
+
+        results = []
+
+        for i in range(results_ref.size):
+            result = results_ref.data[i]
+            body = self._get_body_by_pointer(result)
+
+            results.append(body)
+
+        lib.nvRefArray_free(results_ref)
+
+        return results
+
     def set_contact_callback(self,
             func: ContactEventCallback,
             type: ContactEventType,
             user_arg: Any | None = None
             ) -> None:
-        self._listener_arg = user_arg
-        self._listener_arg_handle = ffi.new_handle(self._listener_arg )
-        self._space.listener_arg = self._listener_arg_handle
+        """
+        Set the current contact lifecycle event listener callback.
 
-        # All of these arguments are <cdata>, I don't know how to typehint them
+        Parameters
+        ----------
+        func
+            Callback function.
+        type
+            Type of the contact lifecycle event.
+        user_arg
+            User argument to pass to the callbacks.
+        """
+
+        self._contact_listener_arg = user_arg
+        self._contact_listener_arg_handle = ffi.new_handle(self._contact_listener_arg)
+        self._space.contact_listener_arg = self._contact_listener_arg_handle
+
+        # TODO: All of these arguments are CFFI's <cdata>, I don't know how to typehint them
         def decorator(c_space, c_event, c_user_arg) -> None:
-            # First, validate pointers
 
+            # First, validate pointers
             if c_space != self._space:
                 raise ValueError(f"Listener space and caller space is not the same. {self._space} != {c_space}.")
 
             user_arg = ffi.from_handle(c_user_arg)
-            if (user_arg is not self._listener_arg):
-                raise ValueError(f"Given user argument and caller user argument is not the same. {id(self._listener_arg)} != {id(user_arg)}")
+            if (user_arg is not self._contact_listener_arg):
+                raise ValueError(f"Given user argument and caller user argument is not the same. {id(self._contact_listener_arg)} != {id(user_arg)}")
 
             # Then retrieve event fields
 
@@ -428,19 +490,121 @@ class Space:
         c_callback = ffi.callback("nvContactListenerCallback", decorator)
 
         if type == ContactEventType.ADDED:
-            self._space.listener.on_contact_added = c_callback
+            self._space.contact_listener.on_contact_added = c_callback
             self._on_added_callback = c_callback
 
         elif type == ContactEventType.PERSISTED:
-            self._space.listener.on_contact_persisted = c_callback
+            self._space.contact_listener.on_contact_persisted = c_callback
             self._on_persisted_callback = c_callback
 
         elif type == ContactEventType.REMOVED:
-            self._space.listener.on_contact_removed = c_callback
+            self._space.contact_listener.on_contact_removed = c_callback
             self._on_removed_callback = c_callback
 
         else:
             raise ValueError(f"Unknown contact event type {type}")
+
+        return decorator
+
+    def set_solver_callback(self,
+            func: SolverEventCallback,
+            type: SolverEventType,
+            user_arg: Any | None = None
+            ) -> None:
+        """
+        Set the current solver event listener callback.
+
+        Parameters
+        ----------
+        func
+            Callback function.
+        type
+            Type of the solver event.
+        user_arg
+            User argument to pass to the callbacks.
+        """
+
+        self._solver_listener_arg = user_arg
+        self._solver_listener_arg_handle = ffi.new_handle(self._solver_listener_arg)
+        self._space.solver_listener_arg = self._solver_listener_arg_handle
+
+        # TODO: All of these arguments are CFFI's <cdata>, I don't know how to typehint them
+        def decorator(c_space, c_pcp, c_user_arg) -> int:
+
+            # First, validate pointers
+            if c_space != self._space:
+                raise ValueError(f"Listener space and caller space is not the same. {self._space} != {c_space}.")
+
+            user_arg = ffi.from_handle(c_user_arg)
+            if (user_arg is not self._solver_listener_arg):
+                raise ValueError(f"Given user argument and caller user argument is not the same. {id(self._contact_listener_arg)} != {id(user_arg)}")
+
+            # Then retrieve event fields
+
+            body_a = self._get_body_by_pointer(c_pcp.body_a)
+            body_b = self._get_body_by_pointer(c_pcp.body_b)
+
+            # Skip if bodies are not found even if pointers are valid
+            # TODO: Maybe raise an exception?
+            if body_a is None or body_b is None:
+                return
+
+            # TODO: pcp and contact information here are copies, users can't alter the actual
+            #       contact data pointed to. Find a way to allow this.
+
+            contacts = []
+            for i in range(c_pcp.contact_count):
+                c = c_pcp.contacts[i]
+
+                contacts.append(
+                    Contact(
+                        Vector2(c.anchor_a.x, c.anchor_a.y),
+                        Vector2(c.anchor_b.x, c.anchor_b.y),
+                        c.separation,
+                        c.id,
+                        c.is_persisted,
+                        ContactSolverInfo(
+                            c.solver_info.normal_impulse,
+                            c.solver_info.tangent_impulse,
+                            c.solver_info.mass_normal,
+                            c.solver_info.mass_tangent,
+                            c.solver_info.velocity_bias,
+                            c.solver_info.position_bias,
+                            c.solver_info.friction
+                        )
+                    )
+                )
+
+            pcp = PersistentContactPair(
+                body_a,
+                body_b,
+                body_a._get_shape_by_pointer(c_pcp.shape_a),
+                body_b._get_shape_by_pointer(c_pcp.shape_b),
+                c_pcp.id,
+                Vector2(c_pcp.normal.x, c_pcp.normal.y),
+                contacts
+            )
+
+            ret = 0
+            try:
+                ret = func(self, pcp, user_arg)
+            except Exception as e:
+                self._callback_exception[type] = e
+
+            return int(ret)
+
+        c_callback = ffi.callback("nvSolverListenerCallback", decorator)
+
+        if type == SolverEventType.PRESOLVE:
+            self._space.solver_listener.presolve = c_callback
+            self._presolve_callback = c_callback
+
+        elif type == SolverEventType.POSTSOLVE:
+            self._space.solver_listener.postsolve = c_callback
+            self._postsolve_callback = c_callback
+
+        else:
+            raise ValueError(f"Unknown solver event type {type}")
 
         return decorator
 

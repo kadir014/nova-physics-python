@@ -54,6 +54,16 @@ class AABB:
     max_x: float
     max_y: float
 
+    @property
+    def width(self) -> float:
+        """ Width of the AABB. """
+        return abs(self.max_x - self.min_x)
+
+    @property
+    def height(self) -> float:
+        """ Height of the AABB. """
+        return abs(self.max_y - self.min_y)
+
     def collide_aabb(self, aabb: "AABB") -> bool:
         """ Check collision against another AABB. """
     
@@ -66,6 +76,20 @@ class AABB:
         point = Vector2(point)
         return (self.min_x <= point.x and point.x <= self.max_x and
                 self.min_y <= point.y and point.y <= self.max_y)
+
+    @classmethod
+    def from_tuple(cls, tup: tuple[float, float, float, float]) -> "AABB":
+        """ Initialize AABB from tuple representation. """
+        return cls(
+            min_x=tup[0],
+            min_y=tup[1],
+            max_x=tup[2],
+            max_y=tup[3]
+        )
+
+    def to_tuple(self) -> tuple[float, float, float, float]:
+        """ Get tuple representation of the AABB. """
+        return (self.min_x, self.min_y, self.max_x, self.max_y)
 
 
 @dataclass
@@ -167,7 +191,7 @@ class VisitorAuxiliary:
     user_arg: Any | None = None
 
 
-class ContactEventType:
+class ContactEventType(Enum):
     ADDED = auto()
     PERSISTED = auto()
     REMOVED = auto()
@@ -176,7 +200,7 @@ class ContactEventType:
 @dataclass
 class ContactEvent:
     """
-    Auxiliary information for one contact event callback.
+    Auxiliary information for one contact lifecycle event callback.
 
     Attributes
     ----------
@@ -220,7 +244,16 @@ class Material:
     restitution: float = 0.2
     friction: float = 0.5
 
+    @classmethod
+    def from_tuple(cls, tup: tuple[float, float, float]) -> "Material":
+        return cls(
+            density=tup[0],
+            restitution=tup[1],
+            friction=tup[2]
+        )
+
     def to_tuple(self) -> tuple[float, float, float]:
+        """ Get tuple representation of the material. """
         return (self.density, self.restitution, self.friction)
 
 
@@ -238,3 +271,41 @@ class CollisionFilter:
         c_filter.category = self.category
         c_filter.mask = self.mask
         return c_filter
+
+
+class SolverEventType(Enum):
+    PRESOLVE = auto()
+    POSTSOLVE = auto()
+
+
+@dataclass
+class ContactSolverInfo:
+    normal_impulse: float
+    tangent_impulse: float
+    mass_normal: float
+    mass_tangent: float
+    velocity_bias: float
+    position_bias: float
+    friction: float
+
+
+@dataclass
+class Contact:
+    anchor_a: Vector2
+    anchor_b: Vector2
+    separation: float
+    id: int
+    is_persisted: bool
+    # remove_invoked: bool # Do not expose this, it's used for the internal queue
+    solver_info: ContactSolverInfo
+
+
+@dataclass
+class PersistentContactPair:
+    body_a: "RigidBody"
+    body_b: "RigidBody"
+    shape_a: "Shape"
+    shape_b: "Shape"
+    id: int
+    normal: Vector2
+    contacts: list[Contact]

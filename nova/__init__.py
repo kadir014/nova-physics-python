@@ -31,7 +31,10 @@ from nova.models import (
     RayCastResult,
     ContactEventType,
     ContactEvent,
-    Material
+    Material,
+    SolverEventType,
+    PersistentContactPair,
+    Contact
 )
 from nova.vector import Vector2
 from nova import math
@@ -60,5 +63,8 @@ __all__ = (
     "ContactEventType",
     "ContactEvent",
     "Material",
-    "Vector2"
+    "Vector2",
+    "SolverEventType",
+    "PersistentContactPair",
+    "Contact",
 )

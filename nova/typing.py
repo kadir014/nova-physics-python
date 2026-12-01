@@ -27,7 +27,7 @@ import inspect
 from nova.vector import Vector2
 
 if TYPE_CHECKING:
-    from nova.models import VisitorAuxiliary, ContactEvent
+    from nova.models import VisitorAuxiliary, ContactEvent, PersistentContactPair
     from nova.space import Space
     from nova.body import RigidBody
     from nova.constraint import Constraint
@@ -98,6 +98,8 @@ ConstraintT = TypeVar("ConstraintT", bound="Constraint")
 type ConstraintTarget = Union["RigidBody", None]
 
 type ContactEventCallback = Callable[["Space", "ContactEvent", Any], None]
+
+type SolverEventCallback = Callable[["Space", "PersistentContactPair", Any], bool]
 
 type PolygonVisitorCallback = Callable[[list[Vector2], "VisitorAuxiliary"], None]
 type CircleVisitorCallback = Callable[[Vector2, float, "VisitorAuxiliary"], None]
