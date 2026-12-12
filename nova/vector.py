@@ -115,8 +115,7 @@ class Vector2:
     def __mul__(self, scalar: float) -> "Vector2":
         return Vector2(self.x * scalar, self.y * scalar)
 
-    def __rmul__(self, scalar: float) -> "Vector2":
-        return self * scalar
+    __rmul__ = __mul__
 
     def __pow__(self, scalar: float) -> "Vector2":
         return Vector2(self.x ** scalar, self.y ** scalar)
@@ -187,5 +186,9 @@ class Vector2:
         )
 
     def reflect(self, normal: "Vector2") -> "Vector2":
-        l = normal.len()
-        return 2 * (self.dot(normal) / (l * l)) * normal - self
+        d2 = 2 * self.dot(normal)
+        return Vector2(
+            self.x - d2 * normal.x,
+            self.y - d2 * normal.y
+        )
+
