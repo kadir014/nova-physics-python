@@ -19,6 +19,13 @@ from nova.vector import Vector2
 if TYPE_CHECKING:
     from nova.body import RigidBody
 
+__all__ = [
+    "Circle",
+    "Polygon",
+    "Shape",
+    "ShapeFactory",
+]
+
 
 class Shape:
     def __init__(self, cshape) -> None:

@@ -21,6 +21,11 @@ if TYPE_CHECKING:
     from nova.shape import Shape
 
 
+__all__ = [
+    "RigidBody",
+]
+
+
 class RigidBody:
     def __init__(
             self,
