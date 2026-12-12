@@ -18,53 +18,34 @@ from nova.common import get_version_buffer
 __nova_version__ = get_version_buffer()
 del get_version_buffer
 
+import nova.body
+import nova.shape
+import nova.constraint
+import nova.space
+import nova.models
+import nova.vector
 
-from nova.body import RigidBody
-from nova.shape import Shape, Circle, Polygon, ShapeFactory
-from nova.constraint import Constraint, DistanceConstraint, HingeConstraint
+from nova.body import *
+from nova.shape import *
+from nova.constraint import *
 from nova.space import Space
-from nova.models import (
-    ShapeType,
-    RigidBodyType,
-    AABB,
-    VisitorAuxiliary,
-    RayCastResult,
-    ContactEventType,
-    ContactEvent,
-    Material,
-    SolverEventType,
-    PersistentContactPair,
-    Contact
-)
-from nova.vector import Vector2
+from nova.models import *
+from nova.vector import *
 from nova import math
 
 
 __all__ = (
-    "__version_major__",
-    "__version_minor__",
-    "__version_patch__",
-    "__version__",
-    "__nova_version__",
-    "RigidBody",
-    "Shape",
-    "Circle",
-    "Polygon",
-    "ShapeFactory",
-    "Constraint",
-    "DistanceConstraint",
-    "HingeConstraint",
-    "Space",
-    "ShapeType",
-    "RigidBodyType",
-    "AABB",
-    "VisitorAuxiliary",
-    "RayCastResult",
-    "ContactEventType",
-    "ContactEvent",
-    "Material",
-    "Vector2",
-    "SolverEventType",
-    "PersistentContactPair",
-    "Contact",
+    [
+        "__nova_version__",
+        "__version__",
+        "__version_major__",
+        "__version_minor__",
+        "__version_patch__",
+    ]
+    + body.__all__
+    + shape.__all__
+    + constraint.__all__
+    + space.__all__
+    + models.__all__
+    + vector.__all__
 )

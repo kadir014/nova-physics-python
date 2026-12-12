@@ -11,6 +11,10 @@
 from collections.abc import Iterator, Iterable
 from math import sqrt, cos, sin, radians
 
+__all__ = [
+    "Vector2",
+]
+
 
 class Vector2:
     """

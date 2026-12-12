@@ -23,22 +23,27 @@ from nova.typing import (
 from nova.error import NovaError, DuplicateError
 from nova.models import (
     AABB,
+    CollisionFilter,
+    Contact,
+    ContactEvent,
+    ContactEventType,
+    ContactSolverInfo,
+    PersistentContactPair,
     Profiler,
     RayCastResult,
-    VisitorAuxiliary,
     ShapeType,
-    ContactEventType,
-    ContactEvent,
-    CollisionFilter,
     SolverEventType,
-    PersistentContactPair,
-    Contact,
-    ContactSolverInfo
+    VisitorAuxiliary,
 )
 from nova.vector import Vector2
 
 if TYPE_CHECKING:
     from nova.body import RigidBody
+
+__all__ = [
+    "Space",
+    "SpaceSettings",
+]
 
 
 class SpaceSettings:
