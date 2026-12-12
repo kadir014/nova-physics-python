@@ -114,10 +114,25 @@ class Vector2:
     
     def __mul__(self, scalar: float) -> "Vector2":
         return Vector2(self.x * scalar, self.y * scalar)
-    
+
+    def __rmul__(self, scalar: float) -> "Vector2":
+        return self * scalar
+
+    def __pow__(self, scalar: float) -> "Vector2":
+        return Vector2(self.x ** scalar, self.y ** scalar)
+
     def __truediv__(self, scalar: float) -> "Vector2":
         return Vector2(self.x / scalar, self.y / scalar)
-    
+
+    def __rtruediv__(self, scalar: float) -> "Vector2":
+        return self / scalar
+
+    def __floordiv__(self, scalar: float) -> "Vector2":
+        return Vector2(self.x // scalar, self.y // scalar)
+
+    def __rfloordiv__(self, scalar: float) -> "Vector2":
+        return self // scalar
+
     def __eq__(self, vector: "Vector2") -> bool:
         return self.x == vector.x and self.y == vector.y
     
@@ -170,3 +185,7 @@ class Vector2:
             alpha * self.x + t * vector.x,
             alpha * self.y + t * vector.y
         )
+
+    def reflect(self, normal: "Vector2") -> "Vector2":
+        l = normal.len()
+        return 2 * (self.dot(normal) / (l * l)) * normal - self
