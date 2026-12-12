@@ -11,6 +11,10 @@
 from collections.abc import Iterator, Iterable
 from math import sqrt, cos, sin, radians
 
+__all__ = [
+    "Vector2",
+]
+
 
 class Vector2:
     """
@@ -110,10 +114,24 @@ class Vector2:
     
     def __mul__(self, scalar: float) -> "Vector2":
         return Vector2(self.x * scalar, self.y * scalar)
-    
+
+    __rmul__ = __mul__
+
+    def __pow__(self, scalar: float) -> "Vector2":
+        return Vector2(self.x ** scalar, self.y ** scalar)
+
     def __truediv__(self, scalar: float) -> "Vector2":
         return Vector2(self.x / scalar, self.y / scalar)
-    
+
+    def __rtruediv__(self, scalar: float) -> "Vector2":
+        return self / scalar
+
+    def __floordiv__(self, scalar: float) -> "Vector2":
+        return Vector2(self.x // scalar, self.y // scalar)
+
+    def __rfloordiv__(self, scalar: float) -> "Vector2":
+        return self // scalar
+
     def __eq__(self, vector: "Vector2") -> bool:
         return self.x == vector.x and self.y == vector.y
     
@@ -166,3 +184,11 @@ class Vector2:
             alpha * self.x + t * vector.x,
             alpha * self.y + t * vector.y
         )
+
+    def reflect(self, normal: "Vector2") -> "Vector2":
+        d2 = 2 * self.dot(normal)
+        return Vector2(
+            self.x - d2 * normal.x,
+            self.y - d2 * normal.y
+        )
+
