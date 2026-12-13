@@ -42,10 +42,10 @@ __all__ = (
         "__version_minor__",
         "__version_patch__",
     ]
-    + body.__all__
-    + shape.__all__
-    + constraint.__all__
-    + space.__all__
-    + models.__all__
-    + vector.__all__
+    + nova.body.__all__
+    + nova.shape.__all__
+    + nova.constraint.__all__
+    + nova.space.__all__
+    + nova.models.__all__
+    + nova.vector.__all__
 )
