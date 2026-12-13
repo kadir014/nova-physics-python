@@ -31,6 +31,7 @@ from nova.models import (
     PersistentContactPair,
     Profiler,
     RayCastResult,
+    RayCastOrder,
     ShapeType,
     SolverEventType,
     VisitorAuxiliary,
@@ -177,6 +178,7 @@ class Space:
         self._listener_arg = None
 
         lib.nvSpace_free(self._space)
+        self._space = None
 
     def _get_body_by_pointer(self, cbody) -> "RigidBody | None":
         for body in self._body_ref:
@@ -348,14 +350,14 @@ class Space:
     def cast_ray(self,
             ray_from: Coordinate,
             ray_to: Coordinate,
-            max_results: int = 512,
-            filter: CollisionFilter = CollisionFilter()
+            filter: CollisionFilter = CollisionFilter(),
+            order: RayCastOrder = RayCastOrder.CLOSEST_FIRST
             ) -> list[RayCastResult]:
         from_ = Vector2(ray_from).to_tuple()
         to_ = Vector2(ray_to).to_tuple()
 
         results_ref = lib.nvSpace_cast_ray(
-            self._space, from_, to_, max_results, filter.as_c_type()
+            self._space, from_, to_, filter.as_c_type(), order.value
         )
 
         if not lib.nvArray_valid(results_ref):

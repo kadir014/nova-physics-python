@@ -38,6 +38,7 @@ class Shape:
     def __del__(self) -> None:
         if self._refd: return
         lib.nvShape_free(self._shape)
+        self._shape = None
 
     def __hash__(self) -> int:
         return hash(self.id)

@@ -33,6 +33,7 @@ __all__ = [
     "PersistentContactPair",
     "Profiler",
     "RayCastResult",
+    "RayCastOrder",
     "RigidBodyType",
     "ShapeType",
     "SolverEventType",
@@ -184,6 +185,24 @@ class RayCastResult:
     normal: Vector2
     body: "RigidBody"
     shape: "Shape"
+
+
+class RayCastOrder(Enum):
+    """
+    Ordering of ray cast intersections.
+
+    Attributes
+    ----------
+    UNSORTED
+        Results are not sorted. They are most likely in object creation order.
+    CLOSEST_FIRST
+        Results are sorted from closest to farthest along the ray.
+    FARTHEST_FIRST
+        Results are sorted from farthest to closest along the ray.
+    """
+    UNSORTED = 0
+    CLOSEST_FIRST = 1
+    FARTHEST_FIRST = 2
 
 
 @dataclass

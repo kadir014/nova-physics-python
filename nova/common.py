@@ -8,6 +8,8 @@
 
 """
 
+import ctypes
+
 import _nova
 
 
@@ -23,3 +25,7 @@ def get_error_buffer() -> str:
 def get_version_buffer() -> str:
     error_buf = ffi.string(lib.nv_get_version())
     return error_buf.decode("utf-8")
+
+
+def ensure_uint32(x: int) -> int:
+    return ctypes.c_uint32(int(x)).value

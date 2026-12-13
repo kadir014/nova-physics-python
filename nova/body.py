@@ -27,6 +27,22 @@ __all__ = [
 
 
 class RigidBody:
+    """
+    A rigid body is a non deformable object with mass in space.
+    It can be affected by various forces and constraints depending on its type.
+   
+    Few things to consider to keep the simulation accurate and stable:
+     - If you want to move bodies in space, applying forces may be a better solution
+       than changing velocities directly. Changing transforms (positions and angles)
+       basically means teleporting them around so you should avoid it unless you
+       know what you are doing.
+     - In order to not lose floating point precision, it's best to not variate
+       sizes of dynamic bodies too much and choose good scales.
+       
+    Please read the 'Units, Scales & Measurements' section in the C documentation:
+    https://nova-physics.readthedocs.io/en/latest/getting_started/units.html
+    """
+
     def __init__(
             self,
             type: RigidBodyType = RigidBodyType.STATIC,
@@ -67,6 +83,7 @@ class RigidBody:
         if self._refd: return
 
         lib.nvRigidBody_free(self._rigidbody)
+        self._rigidbody = None
 
         # Do not clear shape references
         # because nvRigidBody_free already frees all shapes
@@ -89,6 +106,20 @@ class RigidBody:
         return None
 
     def add_shape(self, shape: "Shape", rebuild: bool = False) -> None:
+        """
+        Add a shape to the body.
+
+        Parameters
+        ----------
+        shape
+            Shape to add
+        rebuild
+            Immediately rebuild the collision tree after the addition.
+
+            This is a SLOW process, you generally don’t want this if you’re only initializing a scene.
+
+            You can consider enabling this if you’re adding a new shape from an event callback and you want changes to reflect immediately without waiting for the next simulation step, or if the simulation is paused.
+        """
         add_shape_fn = lib.nvRigidBody_add_shape_rebuild if rebuild else lib.nvRigidBody_add_shape
 
         if (add_shape_fn(self._rigidbody, shape._shape)):
@@ -127,6 +158,7 @@ class RigidBody:
 
     @property
     def id(self) -> int:
+        """ Unique identity number of the body. """
         if hasattr(self, "_refd") and self._refd:
             return lib.nvRigidBody_get_id(self._rigidbody)
 

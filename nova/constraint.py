@@ -43,6 +43,7 @@ class Constraint:
         if self._refd: return
 
         lib.nvConstraint_free(self._cons)
+        self._cons = None
 
     @property
     def body_a(self) -> ConstraintTarget:
